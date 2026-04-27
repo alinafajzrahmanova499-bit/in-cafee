@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Диалоговый тренажёр: В ресторане (с звуком)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #e8eef4 0%, #d4dfe9 100%);
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .restaurant-card {
+      max-width: 750px;
+      width: 100%;
+      background-color: #fffcf7;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 248, 235, 0.6);
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    .chat-header {
+      background: #2c3e2f;
+      padding: 1.2rem 1.8rem;
+      color: #f9f3e2;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .title h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+    .title p {
+      font-size: 0.8rem;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+    .score-badge {
+      background: #f4cda6;
+      padding: 0.4rem 1rem;
+      border-radius: 40px;
+      color: #2c3e2f;
+      font-weight: bold;
+      font-size: 1.2rem;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .chat-messages {
+      padding: 1.5rem 1.2rem 0.8rem 1.2rem;
+      background: #fefaf5;
+      min-height: 380px;
+      max-height: 480px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+      animation: fadeInUp 0.25s ease;
+    }
+    .waiter-msg {
+      align-self: flex-start;
+    }
+    .guest-msg {
+      align-self: flex-end;
+    }
+    .bubble {
+      padding: 0.75rem 1rem;
+      border-radius: 1.5rem;
+      font-size: 1rem;
+      line-height: 1.4;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+    }
+    .waiter-msg .bubble {
+      background: #e9e5dc;
+      border-bottom-left-radius: 0.25rem;
+      color: #2e241f;
+    }
+    .guest-msg .bubble {
+      background: #2c7a47;
+      color: white;
+      border-bottom-right-radius: 0.25rem;
+    }
+    .sender-name {
+      font-size: 0.7rem;
+      margin-bottom: 0.2rem;
+      margin-left: 0.4rem;
+      font-weight: 600;
+      color: #7a6a5a;
+    }
+    .guest-msg .sender-name {
+      text-align: right;
+      color: #2c7a47;
+    }
+
+    .feedback-panel {
+      background: #f4ede3;
+      margin: 0.5rem 1.2rem 1rem 1.2rem;
+      border-radius: 1.2rem;
+      padding: 0.9rem 1.2rem;
+      font-size: 0.9rem;
+      border-left: 5px solid #cfb28b;
+      transition: all 0.2s;
+    }
+    .feedback-correct {
+      border-left-color: #2c7a47;
+      background: #e9f3ec;
+    }
+    .feedback-wrong {
+      border-left-color: #c94f4f;
+      background: #fef0f0;
+    }
+    .feedback-neutral {
+      border-left-color: #cfb28b;
+    }
+    .feedback-text {
+      font-weight: 500;
+      color: #2e2c2a;
+    }
+    .feedback-suggestion {
+      margin-top: 0.4rem;
+      font-size: 0.85rem;
+      color: #5e4b38;
+    }
+
+    .options-area {
+      padding: 0.8rem 1.2rem 1.8rem 1.2rem;
+      background: #fffcf7;
+      border-top: 1px solid #efe4d8;
+    }
+    .options-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #9b8a75;
+      margin-bottom: 0.8rem;
+    }
+    .options-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      justify-content: center;
+    }
+    .option-btn {
+      background: #ffffff;
+      border: 1.5px solid #ddcfbf;
+      border-radius: 2rem;
+      padding: 0.7rem 1.2rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #3b2d23;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex: 1 1 auto;
+      min-width: 180px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .option-btn:hover {
+      background: #fef3e8;
+      border-color: #b59164;
+      transform: translateY(-2px);
+    }
+    .option-btn:active {
+      transform: translateY(1px);
+    }
+    .disabled-btn {
+      pointer-events: none;
+      opacity: 0.6;
+      filter: grayscale(0.05);
+    }
+    .next-btn-container {
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .next-btn {
+      background: #2c3e2f;
+      border: none;
+      color: white;
+      font-weight: 600;
+      padding: 0.6rem 1.8rem;
+      border-radius: 2rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .next-btn:hover {
+      background: #1f2c1f;
+      transform: scale(0.98);
+    }
+    .reset-btn {
+      background: #a5713c;
+      margin-left: 0.6rem;
+    }
+    .reset-btn:hover {
+      background: #7c531f;
+    }
+
+    /* Индикатор звука */
+    .sound-toggle {
+      background: rgba(255,255,240,0.2);
+      border: none;
+      color: #f9f3e2;
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 30px;
+      transition: 0.2s;
+    }
+    .sound-toggle:hover {
+      background: rgba(255,255,240,0.4);
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 0.8rem;
+      background: #f1ede7;
+      color: #8b7a66;
+    }
+
+    @media (max-width: 550px) {
+      .option-btn {
+        min-width: 100%;
+      }
+      .message {
+        max-width: 90%;
+      }
+      .chat-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="restaurant-card" id="app">
+  <div class="chat-header">
+    <div class="title">
+      <h1>🍽️ Dialogue Trainer</h1>
+      <p>В ресторане · официант & гость</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button class="sound-toggle" id="soundToggleBtn" title="Вкл/Выкл звук">🔊</button>
+      <div class="score-badge" id="scoreDisplay">0 / 6</div>
+    </div>
+  </div>
+
+  <div class="chat-messages" id="chatMessages"></div>
+
+  <div id="feedbackBlock" class="feedback-panel feedback-neutral" style="display: none;">
+    <div class="feedback-text" id="feedbackText"></div>
+    <div class="feedback-suggestion" id="feedbackSuggestion"></div>
+  </div>
+
+  <div class="options-area">
+    <div class="options-title">✨ Выберите ответ гостя:</div>
+    <div class="options-buttons" id="optionsContainer"></div>
+    <div class="next-btn-container" id="nextButtonContainer" style="display: none;">
+      <button class="next-btn" id="nextSceneBtn">➡️ Следующий вопрос</button>
+      <button class="next-btn reset-btn" id="resetBtn">🔄 Начать заново</button>
+    </div>
+  </div>
+  <footer>🔊 Звук включён · правильный ответ — радостный сигнал, ошибка — мягкий звук</footer>
+</div>
+
+<script>
+  // ------------------------- ЗВУКИ (Web Audio API) -------------------------
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function initAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  function playSuccessSound() {
+    if (!soundEnabled) return;
+    try {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = 880; // A5
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+      osc.start();
+      osc.stop(now + 0.4);
+      // второй тон для радости
+      const osc2 = audioCtx.createOscillator();
+      const gain2 = audioCtx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(audioCtx.destination);
+      osc2.type = 'sine';
+      osc2.frequency.value = 1108.73; // C#6
+      gain2.gain.setValueAtTime(0.15, now + 0.05);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+      osc2.start(now + 0.05);
+      osc2.stop(now + 0.5);
+    } catch(e) { console.warn("Audio error", e); }
+  }
+
+  function playErrorSound() {
+    if (!soundEnabled) return;
+    try {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.value = 440;
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      osc.start();
+      osc.stop(now + 0.3);
+      // дополнительный низкий звук
+      const osc2 = audioCtx.createOscillator();
+      const gain2 = audioCtx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(audioCtx.destination);
+      osc2.type = 'triangle';
+      osc2.frequency.value = 293.66;
+      gain2.gain.setValueAtTime(0.12, now + 0.05);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      osc2.start(now + 0.05);
+      osc2.stop(now + 0.4);
+    } catch(e) { console.warn("Audio error", e); }
+  }
+
+  function playNeutralSound() {
+    if (!soundEnabled) return;
+    try {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = 523.25; // C5
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+      osc.start();
+      osc.stop(now + 0.2);
+    } catch(e) {}
+  }
+
+  // кнопка вкл/выкл звука
+  const soundToggleBtn = document.getElementById('soundToggleBtn');
+  soundToggleBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    if (soundEnabled && audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    } else if (!soundEnabled && audioCtx) {
+      // ничего не делаем
+    } else if (soundEnabled) {
+      initAudio();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+  });
+
+  // ------------------------- СЦЕНЫ -------------------------
+  const scenes = [
+    { waiter: "Good evening! Do you have a reservation?",
+      options: [
+        { text: "Yes, I do. Table for two, please.", correct: true, explanation: "Отличный ответ! Вежливо подтверждаете бронь и сразу уточняете количество гостей.", suggestion: "Можно добавить 'under the name Smith', но и так прекрасно." },
+        { text: "No, give me a table.", correct: false, explanation: "Слишком грубо и приказной тон.", suggestion: "Лучше сказать: 'No, I don't have a reservation. Could you find a table for two, please?'" },
+        { text: "What is reservation?", correct: false, explanation: "Вопрос странный, слово 'reservation' базовое.", suggestion: "Если не знаете, лучше вежливо спросить: 'Sorry, could you explain? But I'd like a table.'" }
+      ] },
+    { waiter: "Of course. Right this way. Would you like something to drink?",
+      options: [
+        { text: "I'd like a glass of sparkling water, please.", correct: true, explanation: "Вежливо и чётко. 'I'd like' — стандартная формула заказа.", suggestion: "Можно также сказать: 'Could I have a glass of still water?'" },
+        { text: "Give me a beer.", correct: false, explanation: "Слишком прямо и без 'please'.", suggestion: "Лучше: 'Could I have a beer, please?' или 'I'd like a beer.'" },
+        { text: "Water. Now.", correct: false, explanation: "Грубо и нетерпеливо.", suggestion: "Всегда добавляйте 'please' и улыбку. Пример: 'Still water, please.'" }
+      ] },
+    { waiter: "Here is your menu. Are you ready to order or need a few minutes?",
+      options: [
+        { text: "I need a few more minutes, please.", correct: true, explanation: "Вежливый и реалистичный ответ.", suggestion: "Можно добавить: 'Could you give us 2-3 more minutes?'" },
+        { text: "No, I'm not ready. Leave me alone.", correct: false, explanation: "Грубость ни к чему хорошему не приведёт.", suggestion: "Лучше сказать: 'I'm still looking, thank you. I'll call you.'" },
+        { text: "What is the soup of the day?", correct: false, explanation: "Вопрос неуместен, если вы не готовы.", suggestion: "Скажите: 'Not yet, but could you tell me the soup of the day?'" }
+      ] },
+    { waiter: "Take your time. (After 2 minutes) Have you decided?",
+      options: [
+        { text: "Yes, I'll have the grilled salmon with vegetables.", correct: true, explanation: "Идеальный заказ: 'I'll have' + блюдо.", suggestion: "Можно уточнить: 'I'll go for the grilled salmon, please.'" },
+        { text: "Bring me the first thing on the menu.", correct: false, explanation: "Звучит капризно и несерьёзно.", suggestion: "Скажите конкретное блюдо или попросите рекомендацию: 'What do you recommend?'" },
+        { text: "I don't know, you choose.", correct: false, explanation: "Перекладывание выбора на официанта не очень удобно.", suggestion: "Спросите: 'What is the most popular dish here?'" }
+      ] },
+    { waiter: "Excellent choice. Would you like any dessert or coffee after the main course?",
+      options: [
+        { text: "Not right now, but maybe later. Thank you.", correct: true, explanation: "Вежливый и открытый ответ.", suggestion: "Можно также сказать: 'I'll decide after the main course, thanks!'" },
+        { text: "I want dessert menu now.", correct: false, explanation: "Слишком требовательно.", suggestion: "Вежливая форма: 'Could I see the dessert menu, please?'" },
+        { text: "No, and don't ask again.", correct: false, explanation: "Агрессивный ответ.", suggestion: "Скажите: 'No, thank you. I'm full for now.'" }
+      ] },
+    { waiter: "Here's the bill. Would you like to pay by card or cash?",
+      options: [
+        { text: "By card, please. Here you are.", correct: true, explanation: "Коротко, вежливо и ясно.", suggestion: "Добавить 'Thank you' тоже отлично." },
+        { text: "Cash. But give me discount, food was bad.", correct: false, explanation: "Жаловаться на еду без причины — неэтично.", suggestion: "Если что-то не так, скажите вежливо, но здесь стандартная оплата." },
+        { text: "I don't pay. Call manager.", correct: false, explanation: "Абсурдный и грубый ответ.", suggestion: "Всегда оплачивайте счёт вежливо: 'Could I pay by card, please?'" }
+      ] }
+  ];
+
+  let currentSceneIndex = 0;
+  let userAnswers = [];
+  let guestReplies = [];
+  let answerGivenForCurrent = false;
+  let selectedOptionObj = null;
+  let finishedFlag = false;
+
+  const chatMessagesDiv = document.getElementById('chatMessages');
+  const optionsContainer = document.getElementById('optionsContainer');
+  const feedbackBlockDiv = document.getElementById('feedbackBlock');
+  const feedbackTextSpan = document.getElementById('feedbackText');
+  const feedbackSuggestionSpan = document.getElementById('feedbackSuggestion');
+  const nextButtonContainerDiv = document.getElementById('nextButtonContainer');
+  const scoreDisplaySpan = document.getElementById('scoreDisplay');
+  const nextSceneBtn = document.getElementById('nextSceneBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  function updateScoreUI() {
+    const correctCount = userAnswers.filter(c => c === true).length;
+    scoreDisplaySpan.innerText = `${correctCount} / 6`;
+  }
+
+  function addMessageToDOM(role, text) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${role === 'waiter' ? 'waiter-msg' : 'guest-msg'}`;
+    const nameSpan = document.createElement('div');
+    nameSpan.className = 'sender-name';
+    nameSpan.innerText = role === 'waiter' ? '👨‍🍳 Официант' : '🧑 Гость';
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerText = text;
+    messageDiv.appendChild(nameSpan);
+    messageDiv.appendChild(bubble);
+    chatMessagesDiv.appendChild(messageDiv);
+  }
+
+  function renderChatHistory() {
+    chatMessagesDiv.innerHTML = '';
+    for (let i = 0; i < currentSceneIndex; i++) {
+      addMessageToDOM('waiter', scenes[i].waiter);
+      if (guestReplies[i]) addMessageToDOM('guest', guestReplies[i]);
+    }
+    if (currentSceneIndex < scenes.length) {
+      addMessageToDOM('waiter', scenes[currentSceneIndex].waiter);
+      if (answerGivenForCurrent && selectedOptionObj) {
+        addMessageToDOM('guest', selectedOptionObj.text);
+      }
+    }
+    chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+  }
+
+  function renderOptions() {
+    if (currentSceneIndex >= scenes.length) {
+      optionsContainer.innerHTML = '';
+      return;
+    }
+    if (answerGivenForCurrent) {
+      optionsContainer.innerHTML = '<div style="padding:0.5rem; font-style:italic; color:#a4805b;">✓ Ответ выбран. Нажмите "Следующий вопрос"</div>';
+      return;
+    }
+    const current = scenes[currentSceneIndex];
+    optionsContainer.innerHTML = '';
+    current.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerText = `${idx+1}. ${opt.text}`;
+      btn.addEventListener('click', () => handleAnswer(opt));
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(option) {
+    if (answerGivenForCurrent) return;
+    answerGivenForCurrent = true;
+    selectedOptionObj = option;
+    const isCorrect = option.correct;
+    userAnswers[currentSceneIndex] = isCorrect;
+    guestReplies[currentSceneIndex] = option.text;
+
+    // Воспроизведение звука в зависимости от правильности
+    if (isCorrect) playSuccessSound(); else playErrorSound();
+
+    feedbackBlockDiv.style.display = 'block';
+    if (isCorrect) {
+      feedbackBlockDiv.className = 'feedback-panel feedback-correct';
+      feedbackTextSpan.innerHTML = '✅ <strong>Правильно!</strong> ' + option.explanation;
+    } else {
+      feedbackBlockDiv.className = 'feedback-panel feedback-wrong';
+      feedbackTextSpan.innerHTML = '❌ <strong>Не совсем верно.</strong> ' + option.explanation;
+    }
+    feedbackSuggestionSpan.innerHTML = '💡 Совет: ' + option.suggestion;
+
+    updateScoreUI();
+    renderChatHistory();
+    renderOptions();
+    nextButtonContainerDiv.style.display = 'block';
+  }
+
+  function goToNextScene() {
+    if (currentSceneIndex < scenes.length && !answerGivenForCurrent) {
+      feedbackBlockDiv.style.display = 'block';
+      feedbackBlockDiv.className = 'feedback-panel feedback-neutral';
+      feedbackTextSpan.innerHTML = '⚠️ Сначала выберите вариант ответа из трёх кнопок.';
+      feedbackSuggestionSpan.innerHTML = 'Нажмите на одну из кнопок с ответом.';
+      return;
+    }
+    playNeutralSound(); // звук перехода
+    if (currentSceneIndex + 1 < scenes.length) {
+      currentSceneIndex++;
+      answerGivenForCurrent = false;
+      selectedOptionObj = null;
+      feedbackBlockDiv.style.display = 'none';
+      nextButtonContainerDiv.style.display = 'none';
+      renderChatHistory();
+      renderOptions();
+    } else if (currentSceneIndex === scenes.length - 1 && answerGivenForCurrent) {
+      finishQuiz();
+    } else {
+      finishQuiz();
+    }
+    updateScoreUI();
+  }
+
+  function finishQuiz() {
+    if (finishedFlag) return;
+    finishedFlag = true;
+    const totalCorrect = userAnswers.filter(v => v === true).length;
+    addMessageToDOM('waiter', '🧾 Спасибо за визит!');
+    let resultMsg = totalCorrect === 6 ? "Превосходно! Вы отлично владеете ресторанным этикетом 🌟" :
+                    (totalCorrect >= 4 ? "Хороший результат! Есть куда расти, но вы вежливы ✨" :
+                     "Попробуйте ещё раз, чтобы освоить вежливые фразы.");
+    addMessageToDOM('guest', `Результат: ${totalCorrect} из 6 правильных ответов. ${resultMsg}`);
+    renderChatHistory();
+    feedbackBlockDiv.style.display = 'block';
+    feedbackBlockDiv.className = 'feedback-panel feedback-neutral';
+    feedbackTextSpan.innerHTML = `🏆 Итог: ${totalCorrect} / 6 правильных. ${resultMsg}`;
+    feedbackSuggestionSpan.innerHTML = 'Нажмите "Начать заново" чтобы пройти тренировку ещё раз.';
+    optionsContainer.innerHTML = '<div style="text-align:center; padding:0.5rem;">🎉 Тренировка завершена</div>';
+    nextButtonContainerDiv.style.display = 'block';
+    nextSceneBtn.style.display = 'none';
+    resetBtn.style.display = 'inline-block';
+  }
+
+  function resetQuiz() {
+    currentSceneIndex = 0;
+    userAnswers = [];
+    guestReplies = [];
+    answerGivenForCurrent = false;
+    selectedOptionObj = null;
+    finishedFlag = false;
+    feedbackBlockDiv.style.display = 'none';
+    nextButtonContainerDiv.style.display = 'none';
+    nextSceneBtn.style.display = 'inline-block';
+    resetBtn.style.display = 'inline-block';
+    renderChatHistory();
+    renderOptions();
+    updateScoreUI();
+    playNeutralSound();
+  }
+
+  function init() {
+    resetQuiz(); 
+    if (audioCtx && audioCtx.state === 'suspended') {
+      document.body.addEventListener('click', () => { if(audioCtx) audioCtx.resume(); }, { once: true });
+    }
+  }
+
+  nextSceneBtn.addEventListener('click', goToNextScene);
+  resetBtn.addEventListener('click', resetQuiz);
+  init();
+</script>
+</body>
+</html>
